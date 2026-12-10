@@ -48,12 +48,13 @@ jobs:
         with:
           nuitka-version: main
           script-name: ./src/ygt/window.py
-          output-filename: ygt
+          output-file: ygt
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
           include-package-data: freetype
           windows-console-mode: disable # Hides the black terminal window on Windows
-          macos-create-app-bundle: true
+          macos-app-name: ygt
+          # macos-create-app-bundle: true
           # Uncomment below if you need to bundle asset folders or icons:
           # include-data-dir: assets=assets
           # windows-icon-from-ico: assets/icon.ico
