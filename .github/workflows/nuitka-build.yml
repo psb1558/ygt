@@ -45,13 +45,15 @@ jobs:
 
       - name: Build executable with Nuitka
         uses: Nuitka/Nuitka-Action@main
+        env:
+          PYTHONPATH: src
         with:
           nuitka-version: main
-          script-name: ./src/ygt/window.py
+          script-name: run_ygt.py
           output-file: ygt
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
-          include-package-data: freetype
+          include-package-data: freetype,xgridfit
           windows-console-mode: disable # Hides the black terminal window on Windows
           macos-app-name: ygt
           # macos-create-app-bundle: true
