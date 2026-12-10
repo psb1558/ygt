@@ -1,0 +1,71 @@
+name: Build PyQt6 Executables with Nuitka
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers automatically when you push a version tag (e.g., v1.0.0)
+  workflow_dispatch: # Allows you to trigger builds manually from the GitHub Actions tab
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact-name: ygt-Windows
+          - os: macos-latest
+            artifact-name: ygt-macOS
+          - os: ubuntu-latest
+            artifact-name: ygt-Linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: Install Linux system dependencies (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf libegl1 libxkbcommon-x11-0 libxcb-cursor0
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install zstandard # Required by Nuitka for --onefile compression
+
+      - name: Build executable with Nuitka
+        uses: Nuitka/Nuitka-Action@main
+        with:
+          nuitka-version: main
+          script-name: ./src/ygt/window.py
+          output-filename: ygt
+          mode: app # Builds standalone .exe/.bin or macOS .app bundle
+          enable-plugins: pyqt6
+          include-package-data: freetype
+          windows-console-mode: disable # Hides the black terminal window on Windows
+          macos-create-app-bundle: true
+          # Uncomment below if you need to bundle asset folders or icons:
+          # include-data-dir: assets=assets
+          # windows-icon-from-ico: assets/icon.ico
+          # macos-app-icon: assets/icon.icns
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: |
+            build/*.exe
+            build/*.bin
+            build/*.app/**/*
+            build/*.dist/**/*
+          include-hidden-files: true

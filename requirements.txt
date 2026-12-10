@@ -1,0 +1,13 @@
+defcon==0.12.2
+fonttools==4.63.0
+freetype-py==2.3.0
+lxml==6.1.1
+numpy==1.22.4
+PyQt6==6.8.0
+PyQt6-Qt6==6.8.1
+PyQt6_sip==13.9.1
+PyYAML==6.0
+schema==0.7.5
+ufo2ft==3.8.2
+uharfbuzz==0.50.0
+xgridfit==3.3.1
