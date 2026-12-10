@@ -12,12 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            artifact-name: ygt-Windows
+#          - os: windows-latest
+#            artifact-name: ygt-Windows
           - os: macos-latest
             artifact-name: ygt-macOS
-          - os: ubuntu-latest
-            artifact-name: ygt-Linux
+#          - os: ubuntu-latest
+#            artifact-name: ygt-Linux
 
     runs-on: ${{ matrix.os }}
 
@@ -48,7 +48,7 @@ jobs:
         env:
           PYTHONPATH: src
         with:
-          nuitka-version: main
+          nuitka-version: release
           script-name: run_ygt.py
           output-file: ygt
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
