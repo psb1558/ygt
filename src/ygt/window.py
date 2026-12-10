@@ -1,24 +1,42 @@
 # import inspect
-from typing import Any, Union, Optional
+from typing import (
+    Any,
+    Union,
+    Optional
+)
 import sys
 import os
 import copy
 import yaml
-from .ygModel import ygFont, ygGlyph, unicode_cat_names
+from .ygModel import (
+    ygFont,
+    ygGlyph,
+    unicode_cat_names
+)
 from .fontViewDialog import fontViewWindow
-from .ygPreview import ygPreview, ygStringPreview, ygPreviewContainer
-from .ygYAMLEditor import ygYAMLEditor, editorDialog, ygDeleteGlyphProgramsDialog
+from .ygPreview import (
+    ygPreview,
+    ygStringPreview,
+    ygPreviewContainer
+)
+from .ygYAMLEditor import (
+    ygYAMLEditor,
+    editorDialog,
+    ygDeleteGlyphProgramsDialog
+)
 from .ygHintEditor import (
     ygGlyphScene,
     ygGlyphView,
     SELPROFILE_TOUCHED_POINTS,
     SELPROFILE_SELECTED_SETS,
     SELPROFILE_UNTOUCHED_POINTS,
-    # SELPROFILE_OWNER_TYPES,
     SELPROFILE_HINT_TYPES,
     SELPROFILE_SELECTED_HINTS,
 )
-from .ygPreferences import ygPreferences, open_config
+from .ygPreferences import (
+    ygPreferences,
+    open_config
+)
 from .ygSchema import (
     is_cvt_valid,
     is_prep_valid,
@@ -33,7 +51,15 @@ from .makeCVDialog import fontInfoWindow
 from xgridfit import compile_list  # type: ignore
 from xgridfit import run as xgf_run  # type: ignore
 from fontTools import ufoLib  # type: ignore
-from PyQt6.QtCore import Qt, QSize, QThread, pyqtSlot, pyqtSignal, QObject, QEvent
+from PyQt6.QtCore import (
+    Qt,
+    QSize,
+    QThread,
+    pyqtSlot,
+    pyqtSignal,
+    QObject, 
+    QEvent
+)
 from PyQt6.QtWidgets import (
     QWidget,
     QApplication,
@@ -61,12 +87,13 @@ from PyQt6.QtGui import (
     QFontDatabase,
 )
 from fontTools import ttLib, ufoLib  # type: ignore
-from .harfbuzzFont import harfbuzzFont, hbFeatureDialog
+from .harfbuzzFont import (
+    harfbuzzFont,
+    hbFeatureDialog
+)
 from .glyphPicker import ygGlyphPicker
 
-# FileNameVar = TypeVar("FileNameVar", str, tuple[str, Any])
 FileNameVar = Union[str, tuple[str, Any]]
-# FileNameVar = Any
 ygt_version = "0.2.7"
 
 
@@ -769,7 +796,12 @@ class MainWindow(QMainWindow):
         self.preview_glyph_name_list = []
         if preview_text != None and len(preview_text) > 0:
             l_full, p_full = self.yg_font.harfbuzz_font.get_shaped_names(preview_text)
-            l_full_fixed = [c.decode() for c in l_full]
+            try:
+                l_full_fixed = [c.decode() for c in l_full]
+            except AttributeError as e:
+                print(e)
+                print(type(l_full))
+                print(l_full)
             # l is the list with redundancies removed (for making a subsetted font)
             l = list(set(l_full_fixed))
             self.preview_glyph_name_list.extend(l)

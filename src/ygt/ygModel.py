@@ -1,5 +1,12 @@
-# import traceback
-from typing import Any, TypeVar, Union, Optional, List, Callable, overload, Iterable
+from typing import (
+    Any,
+    Union,
+    Optional,
+    List,
+    Callable,
+    overload,
+    Iterable,
+)
 from PyQt6.QtCore import (
     Qt,
     QObject,
@@ -8,10 +15,14 @@ from PyQt6.QtCore import (
     pyqtSlot,
     QAbstractTableModel,
 )
-from PyQt6.QtGui import QUndoCommand, QUndoStack, QAction
+from PyQt6.QtGui import (
+    QUndoCommand,
+    QUndoStack,
+    QAction,
+)
 from fontTools import ttLib, ufoLib  # type: ignore
 import yaml
-from yaml import Dumper, parse
+from yaml import Dumper
 import os
 import pathlib
 import uuid

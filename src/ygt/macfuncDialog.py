@@ -1,5 +1,11 @@
-from typing import Optional, Any
-from PyQt6.QtGui import QIntValidator, QDoubleValidator
+from typing import (
+    Optional,
+    Any
+)
+from PyQt6.QtGui import (
+    QIntValidator,
+    QDoubleValidator
+)
 from PyQt6.QtWidgets import (
     QDialog,
     QVBoxLayout,

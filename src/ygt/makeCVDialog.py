@@ -1,4 +1,9 @@
-from typing import Union, Any, Tuple, Optional
+from typing import (
+    Union,
+    Any,
+    Tuple,
+    Optional
+)
 from PyQt6.QtWidgets import (
     QDialog,
     QVBoxLayout,
@@ -18,7 +23,10 @@ from PyQt6.QtWidgets import (
     QAbstractItemView,
 )
 from PyQt6.QtCore import Qt, pyqtSlot
-from PyQt6.QtGui import QIntValidator, QDoubleValidator
+from PyQt6.QtGui import (
+    QIntValidator,
+    QDoubleValidator
+)
 from .ygModel import (
     unicode_cat_names,
     reverse_unicode_cat_names,

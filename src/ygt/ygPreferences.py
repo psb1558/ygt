@@ -1,13 +1,12 @@
-from typing import Optional, Any
+from typing import Any
 import yaml
 import platform
-
 try:
     import winreg
 except ModuleNotFoundError:
     pass
 import os
-from yaml import Loader, Dumper
+from yaml import Dumper
 
 RECENTS_LIST_LENGTH = 10
 

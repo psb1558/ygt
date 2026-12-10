@@ -1,4 +1,12 @@
-from typing import Any, Union, Optional, List, Dict, Callable, Tuple
+from typing import (
+    Any,
+    Union, 
+    Optional, 
+    List, 
+    Dict, 
+    Callable, 
+    Tuple,
+)
 import sys
 import uuid
 import copy
@@ -59,7 +67,6 @@ from PyQt6.QtWidgets import (
     QStyleOptionGraphicsItem,
 )
 from fontTools.pens.basePen import BasePen  # type: ignore
-
 from .ygPreferences import ygPreferences
 
 #from .ygStems import keyPointList

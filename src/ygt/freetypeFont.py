@@ -461,6 +461,9 @@ class freetypeFont:
         for n in l:
             result.append(self.name_to_index(n))
         return result
+    
+    def face_has_names(self):
+        return self.face.has_glyph_names
 
     def index_to_name(self, index):
         try:
@@ -522,7 +525,7 @@ class freetypeFont:
             # If possible, use positions from Harfbuzz. This will include kerning
             # and correct positioning of diacritics. These will still be valid
             # for our mini-font--only we've got to translate gids in Harfbuzz's
-            # cooy of our font to gids in the subsetted font returned by
+            # copy of our font to gids in the subsetted font returned by
             # window.ygPreviewFontMaker. We do this by doing gid-->gname before
             # running window.ygPreviewFontMaker and gname-->gid afterwards.
             if len(positions):

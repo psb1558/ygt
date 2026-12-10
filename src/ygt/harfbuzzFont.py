@@ -7,7 +7,10 @@ from PyQt6.QtWidgets import (
     QLineEdit,
 )
 from PyQt6.QtGui import QRegularExpressionValidator
-from PyQt6.QtCore import QRegularExpression, pyqtSlot
+from PyQt6.QtCore import (
+    QRegularExpression,
+    pyqtSlot
+)
 import uharfbuzz as hb
 from tempfile import SpooledTemporaryFile
 from .freetypeFont import freetypeFont

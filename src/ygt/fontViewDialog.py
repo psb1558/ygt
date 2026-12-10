@@ -1,5 +1,5 @@
 # from typing import Any, TypeVar, Union, Optional, List, Callable, overload, Iterable
-from .freetypeFont import RENDER_LCD_1, RENDER_GRAYSCALE
+from .freetypeFont import RENDER_LCD_1
 from .ygModel import ygFont
 from .ygLabel import ygLabel
 from math import ceil

@@ -1,13 +1,35 @@
-from typing import Optional, Callable, Any
-from PyQt6.QtCore import pyqtSignal, Qt, QTimer, pyqtSlot
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QPlainTextEdit, QDialogButtonBox
-from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor
+from typing import (
+    Callable,
+    Any,
+)
+from PyQt6.QtCore import (
+    pyqtSignal,
+    Qt,
+    QTimer,
+    pyqtSlot,
+)
+from PyQt6.QtWidgets import (
+    QDialog,
+    QVBoxLayout,
+    QPlainTextEdit,
+    QDialogButtonBox,
+)
+from PyQt6.QtGui import (
+    QSyntaxHighlighter,
+    QTextCharFormat,
+    QColor,
+    )
 import yaml
 import re
 from yaml import Dumper
 import copy
 from schema import SchemaError  # type: ignore
-from .ygSchema import is_valid, set_error_message, error_message, have_error_message
+from .ygSchema import (
+    is_valid,
+    set_error_message,
+    error_message,
+    have_error_message,
+)
 from .ygModel import ygSourceable
 from .ygPreferences import ygPreferences
 
@@ -118,7 +140,7 @@ class ygYAMLEditor(QPlainTextEdit):
                 self.code_valid = is_valid({"points": y})
         # If code is not valid, start timer. Any time user presses a key,
         # the timer will restart if code is not (yet) valid. The effect is
-        # that user has two seconds after any keypress to achieve validity
+        # that user has five seconds after any keypress to achieve validity
         # before any message is displayed.
         if self.code_valid:
             try:
@@ -127,7 +149,7 @@ class ygYAMLEditor(QPlainTextEdit):
                 pass
             self.sig_status.emit(self.code_valid)
         else:
-            self._timer.start(2000)
+            self._timer.start(5000)
 
     def setup_editor(self) -> None:
         tags = r"\b(ptid|ref|rel|macro|function|pos|dist|points|round|cut-in|min)\:"
