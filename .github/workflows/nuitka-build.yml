@@ -43,6 +43,13 @@ jobs:
           pip install -r requirements.txt
           pip install zstandard # Required by Nuitka for --onefile compression
 
+      - name: Show Qt package versions
+        run: python -m pip show PyQt6 PyQt6-Qt6 PyQt6-sip
+
+      - name: Check Qt framework
+        run: |
+          python -c 'from pathlib import Path; from PyQt6.QtCore import QLibraryInfo; p=Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath)); print("Qt library directory:", p); print("QtCore.framework exists:", (p / "QtCore.framework").exists()); print("QtCore entries:", list(p.glob("QtCore*")))'
+
       - name: Build executable with Nuitka
         uses: Nuitka/Nuitka-Action@main
         env:
