@@ -10,3 +10,4 @@ schema==0.7.5
 ufo2ft==3.8.2
 uharfbuzz==0.50.0
 xgridfit==3.3.1
+setuptools<82
