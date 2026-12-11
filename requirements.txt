@@ -4,6 +4,7 @@ freetype-py==2.3.0
 lxml==6.1.1
 numpy==1.22.4
 PyQt6==6.8.0
+PyQt6-Qt6==6.8.0
 PyQt6_sip==13.9.1
 PyYAML==6.0
 schema==0.7.5
