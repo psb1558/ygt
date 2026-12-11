@@ -14,9 +14,9 @@ jobs:
         include:
           - os: windows-latest
             artifact-name: ygt-Windows
-          - os: macos-latest
-            artifact-name: ygt-macOS
-            nuitka-version: develop
+          #- os: macos-latest
+          #  artifact-name: ygt-macOS
+          #  nuitka-version: develop
           - os: ubuntu-latest
             artifact-name: ygt-Linux
 
@@ -44,12 +44,12 @@ jobs:
           pip install -r requirements.txt
           pip install zstandard # Required by Nuitka for --onefile compression
 
-      - name: Show Qt package versions
-        run: python -m pip show PyQt6 PyQt6-Qt6 PyQt6-sip
-
-      - name: Check Qt framework
-        run: |
-          python -c 'from pathlib import Path; from PyQt6.QtCore import QLibraryInfo; p=Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath)); print("Qt library directory:", p); print("QtCore.framework exists:", (p / "QtCore.framework").exists()); print("QtCore entries:", list(p.glob("QtCore*")))'
+#      - name: Show Qt package versions
+#        run: python -m pip show PyQt6 PyQt6-Qt6 PyQt6-sip
+#
+#      - name: Check Qt framework
+#        run: |
+#          python -c 'from pathlib import Path; from PyQt6.QtCore import QLibraryInfo; p=Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath)); print("Qt library directory:", p); print("QtCore.framework exists:", (p / "QtCore.framework").exists()); print("QtCore entries:", list(p.glob("QtCore*")))'
 
       - name: Build executable with Nuitka
         uses: Nuitka/Nuitka-Action@main
@@ -57,13 +57,13 @@ jobs:
           PYTHONPATH: src
         with:
           #nuitka-version: develop
-          #nuitka-version: "4.4.2"
-          nuitka-version: ${{ matrix.nuitka-version || '4.4.2' }}
+          nuitka-version: "4.4.2"
+          #nuitka-version: ${{ matrix.nuitka-version || '4.4.2' }}
           script-name: run_ygt.py
           output-file: ygt
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
-          include-package-data: freetype,xgridfit
+          include-package-data: freetype,xgridfit,ygt
           windows-console-mode: force # Hides the black terminal window on Windows
           macos-app-name: ygt
           # macos-create-app-bundle: true
@@ -72,8 +72,8 @@ jobs:
           # windows-icon-from-ico: assets/icon.ico
           # macos-app-icon: assets/icon.icns
 
-      - name: Show Nuitka version
-        run: python -m nuitka --version
+#      - name: Show Nuitka version
+#        run: python -m nuitka --version
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -82,6 +82,7 @@ jobs:
           path: |
             build/*.exe
             build/*.bin
-            build/*.app/**/*
-            build/*.dist/**/*
           include-hidden-files: true
+# Omitted from "path":
+#            build/*.app/**/*
+#            build/*.dist/**/*
