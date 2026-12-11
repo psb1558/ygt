@@ -64,7 +64,7 @@ jobs:
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
           include-package-data: freetype,xgridfit,ygt
-          windows-console-mode: force # Hides the black terminal window on Windows
+          windows-console-mode: disable # Hides the black terminal window on Windows
           macos-app-name: ygt
           # macos-create-app-bundle: true
           # Uncomment below if you need to bundle asset folders or icons:
@@ -80,9 +80,10 @@ jobs:
         with:
           name: ${{ matrix.artifact-name }}
           path: |
+            build/ygt
             build/*.exe
-            build/*.bin
           include-hidden-files: true
 # Omitted from "path":
+#            build/*.bin
 #            build/*.app/**/*
 #            build/*.dist/**/*
