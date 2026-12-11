@@ -48,8 +48,8 @@ jobs:
         env:
           PYTHONPATH: src
         with:
-          nuitka-version: factory
-          #nuitka-version: "4.4.2"
+          #nuitka-version: factory
+          nuitka-version: "4.4.2"
           script-name: run_ygt.py
           output-file: ygt
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
