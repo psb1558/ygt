@@ -64,6 +64,8 @@ jobs:
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
           include-package-data: freetype,xgridfit,ygt
+          windows-icon-from-ico: ${{ matrix.os == 'windows-latest' && 'src/icons/ygt.ico' || '' }}
+          linux-app-icon: ${{ matrix.os == 'ubuntu-latest' && 'src/icons/ygt-icon.png' || '' }}
           windows-console-mode: disable # Hides the black terminal window on Windows
           macos-app-name: ygt
           # macos-create-app-bundle: true
