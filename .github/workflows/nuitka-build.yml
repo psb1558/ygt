@@ -64,13 +64,16 @@ jobs:
           mode: app # Builds standalone .exe/.bin or macOS .app bundle
           enable-plugins: pyqt6
           include-package-data: freetype,xgridfit
-          windows-console-mode: disable # Hides the black terminal window on Windows
+          windows-console-mode: force # Hides the black terminal window on Windows
           macos-app-name: ygt
           # macos-create-app-bundle: true
           # Uncomment below if you need to bundle asset folders or icons:
           # include-data-dir: assets=assets
           # windows-icon-from-ico: assets/icon.ico
           # macos-app-icon: assets/icon.icns
+
+      - name: Show Nuitka version
+        run: python -m nuitka --version
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
