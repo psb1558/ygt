@@ -68,8 +68,8 @@ jobs:
           linux-app-icon: ${{ matrix.os == 'ubuntu-latest' && 'src/icons/ygt-icon.png' || '' }}
           windows-console-mode: disable # Hides the black terminal window on Windows
           macos-app-name: ygt
-          company-name: BrieryCreek
-          product-name: Ygt
+          company-name: ${{ matrix.os == 'ubuntu-latest' && 'BrieryCreek' || '' }}
+          product-name: ${{ matrix.os == 'ubuntu-latest' && 'Ygt' || '' }}
           # macos-create-app-bundle: true
           # Uncomment below if you need to bundle asset folders or icons:
           # include-data-dir: assets=assets
@@ -89,7 +89,7 @@ jobs:
           name: ${{ matrix.artifact-name }}
           path: |
             build/ygt-icon.png
-            build/ygt.desktop
+            build/com.brierycreek.ygt.desktop
             build/ygt
             build/*.exe
           include-hidden-files: true
