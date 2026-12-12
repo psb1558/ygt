@@ -82,7 +82,6 @@ jobs:
         with:
           name: ${{ matrix.artifact-name }}
           path: |
-            build/ygt-icon.png
             build/ygt
             build/*.exe
           include-hidden-files: true
