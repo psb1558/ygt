@@ -1765,7 +1765,7 @@ class ygGlyphScene(QGraphicsScene):
 
         global HINT_COLOR, SELECTED_HINT_COLOR
 
-        self.setBackgroundBrush(QBrush(self.palette().color(QPalette.ColorRole.Base)))
+        painter.fillRect(rect,self.palette().color(QPalette.ColorRole.Base))
 
         if not self.initial_zoom_factor:
             visible_x = rect.width()
