@@ -1,13 +1,16 @@
-from typing import Callable, List, Optional
+from typing import (
+    Callable,
+    List,
+    Optional
+)
 import copy
-from numpy import nditer
+#from numpy import nditer
 from .freetypeFont import (
     freetypeFont,
     RENDER_GRAYSCALE,
     RENDER_LCD_1,
     RENDER_LCD_2,
     RENDER_MONO,
-    # adjust_gamma,
 )
 from PyQt6.QtWidgets import (
     QWidget,
@@ -19,9 +22,21 @@ from PyQt6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
 )
-from PyQt6.QtGui import QPainter, QBrush, QColor, QPalette, QPixmap, QGuiApplication
-from PyQt6.QtCore import Qt, QRect, pyqtSignal, pyqtSlot, QLine
-
+from PyQt6.QtGui import (
+    QPainter,
+    QBrush,
+    QColor,
+    QPalette,
+    QPixmap,
+    QGuiApplication
+)
+from PyQt6.QtCore import (
+    Qt,
+    QRect,
+    pyqtSignal,
+    pyqtSlot,
+    QLine
+)
 # import cv2
 from .ygLabel import ygLabel
 
