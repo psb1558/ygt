@@ -94,7 +94,7 @@ from .harfbuzzFont import (
 from .glyphPicker import ygGlyphPicker
 
 FileNameVar = Union[str, tuple[str, Any]]
-ygt_version = "0.2.7"
+ygt_version = "0.3.0"
 
 
 class ygPreviewFontMaker(QThread):
