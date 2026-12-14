@@ -869,7 +869,8 @@ class ygFont(QObject):
                 yg_glyph = self.main_window.glyph_pane.visited_glyphs[gname].yg_glyph
             else:
                 yg_glyph = ygGlyph(ygPreferences(), self, gname)
-            if not self.has_hints(gname):
+            # Skip any glyphs that already have hints and any that are composites.
+            if not self.has_hints(gname) and not self.is_composite(gname):
                 k = keyPointList(yg_glyph)
                 sd = k.segment_dict
                 sdk = sd.keys()
@@ -880,27 +881,6 @@ class ygFont(QObject):
                     if is_current:
                         yg_glyph.add_hint(ygHint(yg_glyph, h)) # ***
                     else:
-                        # print(yg_glyph.gname)
-                        # import inspect
-                        # import traceback
-
-                        # cls = type(yg_glyph)
-                        # prop = inspect.getattr_static(cls, "current_block")
-
-                        # print("Object id:", id(yg_glyph))
-                        # print("Property getter:", prop.fget)
-                        # print("Getter source:", prop.fget.__code__.co_filename)
-                        # print("Custom __getattribute__:", cls.__dict__.get("__getattribute__"))
-
-                        # try:
-                        #     print("Normal lookup:", yg_glyph.current_block)
-                        # except Exception:
-                        #     traceback.print_exc()
-
-                        # try:
-                        #     print("Default lookup:", object.__getattribute__(yg_glyph, "current_block"))
-                        # except Exception:
-                        #     traceback.print_exc()
                         yg_glyph._add_hint(h, yg_glyph.current_block)
 
 
