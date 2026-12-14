@@ -10,7 +10,9 @@
 - which can be compiled to a hinted font either from inside the program or from the command line,
 - or it can save compiled hints to a UFO (from which fontmake can produce a hinted font)
 
-Ygt is in an alpha state, with features yet to be added (especially auto-hinting). But it is already a workable program, which the developer has used to hint thousands of glyphs in several large fonts.
+Ygt is now in a stable state, and as of verion 0.3.0 it includes a rudimentary autohinting capability,
+adding anchor hints to all glyphs in the font with the Unicode category "Letter." Additional details
+are in the file YGT-intro.pdf.
 
 Several executable files are available in the “Releases” section of the Ygt GitHub site. If none of these are suitable for your system, Ygt must be launched from a command line. In this case, install from an environment where the version of Python is 3.10.4 or later by typing `pip install ygt` on the command line. Alternatively, download the files from GitHub, navigate to the directory with the file pyproject.toml, and type `pip install .` (don't forget the period!). Then type `ygt <Return>` to start the program.
 
