@@ -35,6 +35,7 @@ from .ygPreferences import ygPreferences
 from .cvGuesser import instanceChecker
 from .freetypeFont import freetypeFont
 from .harfbuzzFont import harfbuzzFont
+from .ygStems import keyPointList
 
 import defcon  # type: ignore
 from ufo2ft import compileTTF  # type: ignore
@@ -847,6 +848,60 @@ class ygFont(QObject):
     def setup_signal(self, func) -> None:
         self.sig_cvt_changed.connect(func)
         self.signal_connected = True
+
+    def place_anchors_on_points(self):
+        # Make a list of glyphs to place anchors in
+        current_glyph_name = self.main_window.current_glyph.gname
+        letter_list = []
+        for g in self.glyph_list:
+            gname = g[1]
+            if "." in gname:
+                gname = gname.partition(".")[0]
+            c = self.get_unicode_category(g[1])
+            if "L" in c:
+                letter_list.append(g[1])
+        for gname in letter_list:
+            is_current = False
+            if gname == current_glyph_name:
+                yg_glyph = self.main_window.current_glyph
+                is_current = True
+            elif gname in self.main_window.glyph_pane.visited_glyphs:
+                yg_glyph = self.main_window.glyph_pane.visited_glyphs[gname].yg_glyph
+            else:
+                yg_glyph = ygGlyph(ygPreferences(), self, gname)
+            if not self.has_hints(gname):
+                k = keyPointList(yg_glyph)
+                sd = k.segment_dict
+                sdk = sd.keys()
+                for cv in sdk:
+                    pt = sd[cv][0]
+                    ptid = pt.preferred_label()
+                    h = {"ptid": ptid, "pos": cv}
+                    if is_current:
+                        yg_glyph.add_hint(ygHint(yg_glyph, h)) # ***
+                    else:
+                        # print(yg_glyph.gname)
+                        # import inspect
+                        # import traceback
+
+                        # cls = type(yg_glyph)
+                        # prop = inspect.getattr_static(cls, "current_block")
+
+                        # print("Object id:", id(yg_glyph))
+                        # print("Property getter:", prop.fget)
+                        # print("Getter source:", prop.fget.__code__.co_filename)
+                        # print("Custom __getattribute__:", cls.__dict__.get("__getattribute__"))
+
+                        # try:
+                        #     print("Normal lookup:", yg_glyph.current_block)
+                        # except Exception:
+                        #     traceback.print_exc()
+
+                        # try:
+                        #     print("Default lookup:", object.__getattribute__(yg_glyph, "current_block"))
+                        # except Exception:
+                        #     traceback.print_exc()
+                        yg_glyph._add_hint(h, yg_glyph.current_block)
 
 
 class ygCaller:
@@ -2517,7 +2572,11 @@ class ygGlyph(QObject):
     @property
     def current_block(self) -> list:
         if self.axis == "y":
-            return self.gsource["y"]["points"]
+            try:
+                return self.gsource["y"]["points"]
+            except KeyError:
+                self.gsource["y"] = {"points": []}
+                return self.gsource["y"]["points"]
         else:
             return self.gsource["x"]["points"]
 
@@ -4072,6 +4131,27 @@ class ygcvt(ygSourceable):
                 vlist.append(vv)
         c = self._closest(vlist, val)
         return alst[vlist.index(c)]
+
+    def cv_near_point(self, g: ygGlyph, font_y, tolerance: int = 5):
+        #cvt = g.yg_font.cvt
+        cv_list = self.get_list(
+            g,
+            type = "pos",
+            axis = "y",
+            cat = g.get_category(),
+            suffix = g.get_suffixes()
+        )
+        if len(cv_list) > 0:
+            cv_name_and_val = self.get_closest_cv_name_and_val(cv_list, font_y)
+            val = cv_name_and_val[1]
+            #entry = self.font_source["cvt"][key]
+            if cv_name_and_val[0] != "baseline":
+                cv = self.font_source["cvt"][cv_name_and_val[0]]
+                if not "cat" in cv or cv["cat"] == "None":
+                    return False
+            return val - tolerance <= font_y <= val + tolerance
+        return False
+
 
     def get_cv(self, name: str) -> Optional[Union[int, dict]]:
         """Retrieve a control value by name. This will usually be a dict

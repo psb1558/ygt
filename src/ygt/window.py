@@ -373,6 +373,9 @@ class MainWindow(QMainWindow):
         self.del_hints_action = self.edit_menu.addAction("Delete hints...")
         self.del_hints_action.setEnabled(False)
 
+        self.autohint_action = self.edit_menu.addAction("Add anchors")
+        self.autohint_action.setEnabled(False)
+
         self.edit_menu.aboutToShow.connect(self.edit_menu_about_to_show)
 
         #
@@ -1071,6 +1074,7 @@ class MainWindow(QMainWindow):
         self.make_cv_guess_action.triggered.connect(self.glyph_pane.guess_cv)
         self.vertical_action.toggled.connect(self.glyph_pane.switch_to_y)
         self.horizontal_action.toggled.connect(self.glyph_pane.switch_to_x)
+        self.autohint_action.triggered.connect(self.add_anchors_globally)
 
     def setup_edit_connections(self) -> None:
         self.edit_cvt_action.triggered.connect(self.edit_cvt)
@@ -1531,6 +1535,7 @@ class MainWindow(QMainWindow):
         self.save_font_action.setEnabled(True)
         self.font_info_action.setEnabled(True)
         self.goto_action.setEnabled(True)
+        self.autohint_action.setEnabled(True)
         # self.del_hints_action.setEnabled(True)
         self.vertical_action.setEnabled(True)
         self.horizontal_action.setEnabled(True)
@@ -1809,6 +1814,10 @@ class MainWindow(QMainWindow):
         r = dgpd.exec()
         if r == QDialog.DialogCode.Accepted and dgpd.result:
             self.yg_font.delete_glyph_programs(dgpd.result)
+
+    @pyqtSlot()
+    def add_anchors_globally(self) -> None:
+        self.yg_font.place_anchors_on_points()
 
     @pyqtSlot()
     def edit_cvt(self) -> None:
