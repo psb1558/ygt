@@ -1829,22 +1829,6 @@ class ygGlyphScene(QGraphicsScene):
     # Editing slots
     #
 
-    # def cv_near_point(self, g: ygGlyph, p: ygPoint):
-    #     cvt = g.yg_font.cvt
-    #     cv_list = cvt.get_list(
-    #         g,
-    #         type = "pos",
-    #         axis = "y",
-    #         cat = g.get_catetory(),
-    #         suffix = g.get_suffixes
-    #     )
-    #     if len(cv_list) > 0:
-    #         cv_name_and_val = cvt.get_closest_cv_name_and_val(cv_list, p.font_y)
-    #         val = cv_name_and_val[1]
-    #         return val - 5 <= p.font_y <= val + 10
-    #     return False
-        
-
     @pyqtSlot()
     def guess_cv(self) -> None:
         """Called from a slot in ygGlyphView, this function
