@@ -61,12 +61,12 @@ jobs:
           #nuitka-version: ${{ matrix.nuitka-version || '4.4.2' }}
           script-name: run_ygt.py
           output-file: ygt
-          mode: app # Builds standalone .exe/.bin or macOS .app bundle
+          mode: app
           enable-plugins: pyqt6
           include-package-data: freetype,xgridfit,ygt
           windows-icon-from-ico: ${{ matrix.os == 'windows-latest' && 'src/icons/ygt.ico' || '' }}
           linux-app-icon: ${{ matrix.os == 'ubuntu-latest' && 'src/icons/ygt-icon.png' || '' }}
-          windows-console-mode: disable # Hides the black terminal window on Windows
+          windows-console-mode: disable
           macos-app-name: ygt
           company-name: ${{ matrix.os == 'ubuntu-latest' && 'BrieryCreek' || '' }}
           product-name: ${{ matrix.os == 'ubuntu-latest' && 'Ygt' || '' }}
@@ -75,9 +75,6 @@ jobs:
           # include-data-dir: assets=assets
           # windows-icon-from-ico: assets/icon.ico
           # macos-app-icon: assets/icon.icns
-
-#      - name: Show Nuitka version
-#        run: python -m nuitka --version
 
       - name: Copy Linux icon
         if: runner.os == 'Linux'
