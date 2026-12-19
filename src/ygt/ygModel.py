@@ -872,10 +872,11 @@ class ygFont(QObject):
             # Skip any glyphs that already have hints and any that are composites.
             if not self.has_hints(gname) and not self.is_composite(gname):
                 k = keyPointList(yg_glyph)
-                sd = k.segment_dict
+                sd = k.found_cv_dict
                 sdk = sd.keys()
                 for cv in sdk:
-                    pt = sd[cv][0]
+                    pt = sd[cv][0][0]
+                    #p_opposite = k.
                     ptid = pt.preferred_label()
                     h = {"ptid": ptid, "pos": cv}
                     if is_current:

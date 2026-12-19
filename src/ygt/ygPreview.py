@@ -51,12 +51,24 @@ PREVIEW_VERT_MARGIN = 50
 class ygPreviewContainer(QScrollArea):
     def __init__(self, preview, string_preview):
         super().__init__()
-        self._layout = QVBoxLayout()
+
+        self.contents = QWidget()
+        self._layout = QVBoxLayout(self.contents)
         self._layout.setSpacing(10)
         self._layout.setContentsMargins(0, 0, 0, 0)
-        self._layout.addWidget(preview)
-        self._layout.addWidget(string_preview)
-        self.setLayout(self._layout)
+
+        self._layout.addWidget(preview, 1)
+        self._layout.addWidget(string_preview, 0)
+
+        self.setWidgetResizable(True)
+        self.setWidget(self.contents)
+
+        # self._layout = QVBoxLayout()
+        # self._layout.setSpacing(10)
+        # self._layout.setContentsMargins(0, 0, 0, 0)
+        # self._layout.addWidget(preview)
+        # self._layout.addWidget(string_preview)
+        # self.setLayout(self._layout)
 
 
 class ygPreview(QLabel):
@@ -77,8 +89,14 @@ class ygPreview(QLabel):
 
         self.minimum_x = PREVIEW_WIDTH
         self.minimum_y = PREVIEW_HEIGHT
-        self.setFixedWidth(self.minimum_x)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        #self.setFixedWidth(self.minimum_x)
+        #self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        self.setMinimumWidth(240)
+        self.setMinimumHeight(250)
+        self.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding
+        )
         self.vertical_margin = PREVIEW_VERT_MARGIN
         self.horizontal_margin = PREVIEW_HORI_MARGIN
 
@@ -518,8 +536,11 @@ class ygPreview(QLabel):
         if self.theme_choice == "auto":
             dark_theme = self.dark_theme
 
-        if self.pixmap == None:
-            self.pixmap = QPixmap(self.width(), self.height())
+        # if self.pixmap == None:
+        #     self.pixmap = QPixmap(self.width(), self.height())
+        if self.pixmap is None or self.pixmap.size() != self.size():
+            self.pixmap = QPixmap(self.size())
+
         self.pixmap.fill(self.background_color)
         painter = QPainter(self.pixmap)
 
@@ -618,6 +639,15 @@ class ygPreview(QLabel):
         self.setPixmap(self.pixmap)
         self.sig_preview_paint_done.emit(None)
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+
+        if (
+            getattr(self, "face", None) is not None
+            and getattr(self, "pixmap", None) is not None
+        ):
+            self.make_pixmap()
+
 
 class ygStringPreviewPanel(ygLabel):
     sig_go_to_glyph = pyqtSignal(object)
@@ -630,8 +660,14 @@ class ygStringPreviewPanel(ygLabel):
         self._text = ""
         self.minimum_x = PREVIEW_WIDTH
         self.minimum_y = 200
-        self.setFixedSize(PREVIEW_WIDTH, STRING_PREVIEW_HEIGHT)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        #self.setFixedSize(PREVIEW_WIDTH, STRING_PREVIEW_HEIGHT)
+        #self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.setMinimumWidth(240)
+        self.setFixedHeight(STRING_PREVIEW_HEIGHT)
+        self.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed
+        )
         self.rect_list: list = []
         self._full_glyph_list = []
         self._full_pos_list = []
@@ -669,8 +705,10 @@ class ygStringPreviewPanel(ygLabel):
     def make_pixmap_a(self) -> None:
         """Draw the size array."""
         target_size = self.yg_preview.char_size
-        if self.pixmap == None:
-            self.pixmap = QPixmap(self.width(), self.height())
+        #if self.pixmap == None:
+        #    self.pixmap = QPixmap(self.width(), self.height())
+        if self.pixmap is None or self.pixmap.size() != self.size():
+            self.pixmap = QPixmap(self.size())
         self.pixmap.fill(self.yg_preview.background_color)
         painter = QPainter(self.pixmap)
         self._fill_background(painter)
@@ -705,7 +743,8 @@ class ygStringPreviewPanel(ygLabel):
                 is_target=this_is_target,
             )
             xposition += advance
-            if xposition + advance > (PREVIEW_WIDTH - 50):
+            #if xposition + advance > (PREVIEW_WIDTH - 50):
+            if xposition + advance > (self.width() - 50):
                 if yposition == 66:
                     xposition = 25
                     yposition = 133
@@ -717,8 +756,10 @@ class ygStringPreviewPanel(ygLabel):
 
     def make_pixmap_b(self) -> None:
         """Draw a string."""
-        if self.pixmap == None:
-            self.pixmap == QPixmap(self.width(), self.height())
+        #if self.pixmap == None:
+        #    self.pixmap = QPixmap(self.width(), self.height())
+        if self.pixmap is None or self.pixmap.size() != self.size():
+            self.pixmap = QPixmap(self.size())
         self.pixmap.fill(self.yg_preview.background_color)
         painter = QPainter(self.pixmap)
         self._fill_background(painter)
@@ -737,7 +778,8 @@ class ygStringPreviewPanel(ygLabel):
             xposition,
             yposition,
             positions=self._full_pos_list,
-            x_limit=PREVIEW_WIDTH - 50,
+            #x_limit=PREVIEW_WIDTH - 50,
+            x_limit=self.width() - 50,
             dark_theme=dark_theme,
         )
         painter.end()
@@ -758,6 +800,15 @@ class ygStringPreviewPanel(ygLabel):
             else:
                 self.sig_go_to_glyph.emit(rr.gname.decode())
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+
+        if (
+            getattr(self, "face", None) is not None
+            and getattr(self, "pixmap", None) is not None
+        ):
+            self.make_pixmap()
+
 
 class ygStringPreview(QWidget):
     sig_string_changed = pyqtSignal(object)
@@ -773,7 +824,9 @@ class ygStringPreview(QWidget):
         self._layout = QVBoxLayout()
         self._layout.setContentsMargins(0, 0, 0, 0)
 
-        self.setFixedWidth(PREVIEW_WIDTH)
+        #self.setFixedWidth(PREVIEW_WIDTH)
+        self.setMinimumWidth(240)
+        
         self.setMinimumHeight(STRING_PREVIEW_HEIGHT)
 
         self.panel = ygStringPreviewPanel(yg_preview, top_window)

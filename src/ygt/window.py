@@ -1606,7 +1606,29 @@ class MainWindow(QMainWindow):
             yg_glyph_scene.owner = view
             self.add_glyph_pane(view)
             w = self.width()
-            self.qs.setSizes([int(w * 0.2961), int(w * 0.1497), int(w * 0.5542)])
+            #self.qs.setSizes([int(w * 0.2961), int(w * 0.1497), int(w * 0.5542)])
+
+            preview = self.qs.widget(0)
+            preview.setMinimumWidth(280)
+            preview.setMaximumWidth(450)
+
+            editor = self.qs.widget(1)
+            editor.setMinimumWidth(200)
+            editor.setMaximumWidth(300)
+
+            self.qs.setSizes([480, 270, 720])
+            self.qs.setStretchFactor(0, 1)  # Preview
+            self.qs.setStretchFactor(1, 1)  # YAML editor
+            self.qs.setStretchFactor(2, 1)  # Graphical editor
+            self.qs.setCollapsible(0, False)  # Preview
+            self.qs.setCollapsible(1, True)   # YAML editor
+            self.qs.setCollapsible(2, False)  # Graphical editor
+            #
+            # If behavior when collapsing middle pane becomes problematic, substitute
+            # an item on the View menu:
+            # self.qs.widget(1).hide()
+            # self.qs.widget(1).show()
+            #
             view.centerOn(view.yg_glyph_scene.center_x, view.sceneRect().center().y())
             self.set_window_title()
             self.set_up_instance_list()

@@ -8,9 +8,7 @@ CV_DIRECTION = {
     "cap-baseline-undershoot": "up",
     "cap-height":              "down",
     "cap-height-overshoot":    "down",
-    "lc-ascender":             "none",
     "lc-baseline-undershoot":  "up",
-    "lc-descender":            "none",
     "xheight":                 "down",
     "xheight-overshoot":       "down"
 }
@@ -39,6 +37,7 @@ class stemFinder:
             if p.end_of_contour:
                 self.contours.append(contour)
                 contour = []
+        # The contour building code has been checked for correctness.
 
     def find_point_by_index(self, i: int, c: List["ygPoint"]) -> Optional["ygPoint"]:
         """Find the point with index i in contour c. Returns None if not found."""
@@ -48,8 +47,8 @@ class stemFinder:
         return None
 
     def next_point(self, p: "ygPoint") -> "ygPoint":
-        """p a ygPoint object; c a contour. Returns the next point
-        on the contour, wrapping if necessary.
+        """p a ygPoint object. Returns the next point
+        on a contour, wrapping if necessary.
         """
         c = self.which_contour(p)
         last_point = c[-1]
@@ -61,6 +60,9 @@ class stemFinder:
         return result
 
     def prev_point(self, p: "ygPoint") -> "ygPoint":
+        """p a ygPoint object. Returns the previous point
+        on a contour, wrapping if necessary.
+        """
         c = self.which_contour(p)
         last_point = c[-1]
         first_point = c[0]
@@ -72,13 +74,22 @@ class stemFinder:
         return result
 
     def which_contour(self, pt: "ygPoint") -> Optional[List["ygPoint"]]:
-        """Return the contour (list of ygPoint objects) containing pt."""
+        """Return the contour (list of ygPoint objects) containing pt.
+           Returns None if it fails (but it should never fail)."""
         for c in self.contours:
             if pt in c:
                 return c
         return None
+
+    def which_contour_index(self, pt: "ygPoint") -> int:
+        for idx, c in enumerate(self.contours):
+            if pt in c:
+                return idx
+        return None
     
     def x_direction(self, pt1: "ygPoint", pt2: "ygPoint", pt2_is_next: bool = True) -> str:
+        """A return of "same" means that the test has failed. If the test
+           was done on previous point, try with the next point, or vice versa."""
         if pt1.font_x == pt2.font_x:
             result = "same"
         elif pt1.font_x < pt2.font_x:
@@ -93,6 +104,34 @@ class stemFinder:
                 result = "left"
         return result
 
+    def contour_heights(self):
+        """Returns a list of tuples: (contour index, rank (a fracional
+           part of 1)), sorted from highest to lowest. If the glyph
+           contains no outlines, returns an empty list."""
+        if len(self.contours) == 0:
+            return []
+
+        ys = [p.font_y for c in self.contours for p in c]
+        glyph_height = max(ys) - min(ys)
+
+        result = []
+
+        for i, contour in enumerate(self.contours):
+            ys = [p.font_y for p in contour]
+            highest_point = max(ys)
+            lowest_point = min(ys)
+            height = highest_point - lowest_point
+            rank = height / glyph_height if glyph_height else 0
+            # 0. index of contour (to retrieve from self.contours)
+            # 1. priority of contour (height as criterion)
+            # 2. height
+            # 3. highest_point
+            # 4. lowest_point
+            result.append((i, rank, height, highest_point, lowest_point))
+        result.sort(key=lambda t: min(p.font_x for p in self.contours[t[0]]))
+        result.sort(key=lambda t: t[1], reverse=True)
+        return result
+
 
 class keyPointList:
     """
@@ -101,130 +140,232 @@ class keyPointList:
     """
     def __init__(self, g):
         self.yg_glyph = g
-        self.on_curve_list = []
-        for p in g.point_list:
-            if p.on_curve:
-                self.on_curve_list.append(p)
-        self.on_curve_list.sort(key=lambda p: p.font_x)
-        # The leftmost and rightmost on-curve points
-        self.leftmost_on_curve = self.on_curve_list[0]
-        self.rightmost_on_curve = self.on_curve_list[-1]
-        self.on_curve_list.sort(key=lambda p: p.font_y, reverse=True)
-        # The highest and lowest on-curve points (vertical extremes of the glyph)
-        self.highest_on_curve = self.on_curve_list[0]
-        self.lowest_on_curve = self.on_curve_list[-1]
+        self.sf = stemFinder(g)
+        self.contours = self.sf.contours
+        self.contour_priority = self.sf.contour_heights()
+        self.found_cv_dict = {}
         self.segment_dict = {}
         self.segment_list = []
-        self.apex_list = []
-        self.downpoint_list = []
-        self._cv_tolerance = 5
-        self._align_tolerance = 1
-        # num_points = len(self.on_curve_list)
-        sf = stemFinder(g)
-        cvt = self.yg_glyph.yg_font.cvt
-        for p in self.on_curve_list:
-            next_point = sf.next_point(p)
-            prev_point = sf.prev_point(p)
-            # We can't handle this situation
-            if next_point.font_x < p.font_x > prev_point.font_x:
-                continue
-            if next_point.font_x > p.font_x < prev_point.font_x:
-                continue
-            # The checks performed each time we might append to segment_list:
-            #
-            # Check if two or three points (including at least one on-curve point) are
-            # aligned (or nearly so) on the vertical axis (done)
-            #
-            # Check if the resulting point is within 5 units of a cv that is valid
-            # for this glyph (done)
-            #
-            # Check if there is already an entry in segment_list with the same control value
-            # as this one. If there is:
-            #      Check if the point in this one is closer to the cv value than the one in
-            #      segment_list.
-            #           if closer: replace the one in segment_list with this one
-            #           else: discard this one.
-            #if p.font_y > prev_point.font_y and p.font_y > next_point.font_y:
-            tol = self.align_tolerance
+        # Each contour in the glyph is surveyed separately, and a maximum one unique
+        # CV point is found on each. When found, the point is stored in found_cv_dict,
+        # which has the form {key: [point_list]}, where point_list is ordered from
+        # higher to lower priority (the first should have an anchor point, and the
+        # subsequent points should be linked to it with shift hints).
+        for contour_priority_record in self.contour_priority:
+            contour = self.contours[contour_priority_record[0]]
+            self.on_curve_list = []
+            for p in contour:
+                if p.on_curve:
+                    self.on_curve_list.append(p)
+            self.on_curve_list.sort(key=lambda p: p.font_x)
+            # The leftmost and rightmost on-curve points
+            self.leftmost_on_curve = self.on_curve_list[0]
+            self.rightmost_on_curve = self.on_curve_list[-1]
+            self.on_curve_list.sort(key=lambda p: p.font_y, reverse=True)
+            # The highest and lowest on-curve points (vertical extremes of the glyph)
+            self.highest_on_curve = self.on_curve_list[0]
+            self.lowest_on_curve = self.on_curve_list[-1]
+            self.segment_dict = {} # Note that segment_dict and segment_list are now
+            self.segment_list = [] # recording segments only for a contour, not the glyph.
+            #self.apex_list = []
+            #self.downpoint_list = []
+            self._cv_tolerance = 5
+            self._align_tolerance = 1
+            # num_points = len(self.on_curve_list)
+        
+            cvt = self.yg_glyph.yg_font.cvt
+            for p in self.on_curve_list:
+                next_point = self.sf.next_point(p)
+                prev_point = self.sf.prev_point(p)
+                # We can't handle this situation
+                if next_point.font_x < p.font_x > prev_point.font_x:
+                    continue
+                if next_point.font_x > p.font_x < prev_point.font_x:
+                    continue
+                # The checks performed each time we might append to segment_list:
+                #
+                # Check if two or three points (including at least one on-curve point) are
+                # aligned (or nearly so) on the vertical axis (done)
+                #
+                # Check if the resulting point is within 5 units of a cv that is valid
+                # for this glyph (done)
+                #
+                # Check if there is already an entry in segment_list with the same control value
+                # as this one. If there is:
+                #      Check if the point in this one is closer to the cv value than the one in
+                #      segment_list.
+                #           if closer: replace the one in segment_list with this one
+                #           else: discard this one.
+                #if p.font_y > prev_point.font_y and p.font_y > next_point.font_y:
+                tol = self.align_tolerance
 
-            # 1 APEX point: Target point is higher than the points on either side
-            if prev_point.font_y < p.font_y > next_point.font_y:
-                direction = sf.x_direction(p, prev_point)
-                if direction == "same":
-                    direction = sf.x_direction(p, next_point)
-                    # a. Using next point
-                    self.add_to_segment_list(p, "up", None, p, next_point, direction, "1a")
-                else:
-                    # b. Using prev point
-                    self.add_to_segment_list(p, "up", prev_point, p, None, direction, "1b")
-                self.add_to_segment_dict(cvt, p, "up")
-
-            # 2 NADIR point: Targeg point is lower than the points on either side
-            elif prev_point.font_y > p.font_y < next_point.font_y:
-                direction = sf.x_direction(p, prev_point)
-                if direction == "same":
-                    direction = sf.x_direction(p, next_point, pt2_is_next=True)
-                    # a. Using next point
-                    self.add_to_segment_list(p, "dn", None, p, next_point, direction, "2a")
-                else:
-                    # b. Using prev point
-                    self.add_to_segment_list(p, "dn", prev_point, p, None, direction, "2b")
-                self.add_to_segment_dict(cvt,p,"dn")
-
-            # 3 Three on-curve points in a row
-            elif next_point.on_curve and prev_point.on_curve:
-                # a. All three line up (this shouldn't happen!)
-                if self.near_eq(p.font_y, next_point.font_y, tol) and self.near_eq(p.font_y, prev_point.font_y, tol):
-                    direction = sf.x_direction(p, prev_point)
-                    self.add_to_segment_list(p, "tr", prev_point, p, next_point, direction, "3a")
-                    self.add_to_segment_dict(cvt,p,"tr")
-                # b. Target point aligns with next point
-                elif self.near_eq(p.font_y, next_point.font_y, tol):
-                    direction = sf.x_direction(p, next_point, pt2_is_next=True)
-                    if direction != "same":
-                        self.add_to_segment_list(p, "db", None, p, next_point, direction, "3b")
-                        self.add_to_segment_dict(cvt,p,"db")
-                # c. Target point aligns with previous point
-                elif self.near_eq(p.font_y, prev_point.font_y, tol):
-                    direction = sf.x_direction(p, prev_point)
-                    if direction != "same":
-                        self.add_to_segment_list(p, "db", prev_point, p, None, direction, "3c")
-                        self.add_to_segment_dict(cvt,p,"db")
-
-            # 4. Only one neighboring point is on-curve
-            elif next_point.on_curve != prev_point.on_curve:
-                # a. Previous point is on-curve
-                is_next = False
-                on_curve_neighbor = prev_point
-                # b. Next point is on-curve
-                if next_point.on_curve:
-                    is_next = True
-                    on_curve_neighbor = next_point
-                if self.near_eq(p.font_y, on_curve_neighbor.font_y, tol):
-                    direction = sf.x_direction(p, on_curve_neighbor, pt2_is_next = is_next)
-                    if is_next:
-                        self.add_to_segment_list(p, "db", None, p, on_curve_neighbor, direction, "4b")
+                # 1 APEX point: Target point is higher than the points on either side
+                if prev_point.font_y < p.font_y > next_point.font_y:
+                    direction = self.sf.x_direction(p, prev_point)
+                    if direction == "same":
+                        direction = self.sf.x_direction(p, next_point)
+                        # a. Using next point
+                        self.add_to_segment_list(p, "up", None, p, next_point, direction, "1a")
                     else:
-                        self.add_to_segment_list(p, "dn", on_curve_neighbor, p, None, direction, "4a")
-                    self.add_to_segment_dict(cvt,p,"db")
+                        # b. Using prev point
+                        self.add_to_segment_list(p, "up", prev_point, p, None, direction, "1b")
+                    self.add_to_segment_dict(cvt, p, "up", direction)
 
-            # 5. Both neighboring points are off-curve
-            else:
-                # a. All three points are aligned (the most common situation)
-                if self.near_eq(p.font_y, next_point.font_y, tol) and self.near_eq(p.font_y, prev_point.font_y, tol):
-                    direction = sf.x_direction(p, prev_point)
-                    self.add_to_segment_list(p, "tr", prev_point, p, next_point, direction, "5a")
-                    self.add_to_segment_dict(cvt,p,"tr")
-                # b. Target point is aligned with next point
-                elif self.near_eq(p.font_y, next_point.font_y, tol):
-                    direction = sf.x_direction(p, next_point, pt2_is_next=True)
-                    self.add_to_segment_list(p, "db", None, p, next_point, direction, "5b")
-                    self.add_to_segment_dict(cvt,p,"db")
-                # c. Target point is aligned with previous point
-                elif self.near_eq(p.font_y, prev_point.font_y, tol):
-                    direction = sf.x_direction(p, prev_point)
-                    self.add_to_segment_list(p, "db", prev_point, p, None, direction, "5c")
-                    self.add_to_segment_dict(cvt,p,"db")
+                # 2 NADIR point: Target point is lower than the points on either side
+                elif prev_point.font_y > p.font_y < next_point.font_y:
+                    direction = self.sf.x_direction(p, prev_point)
+                    if direction == "same":
+                        direction = self.sf.x_direction(p, next_point, pt2_is_next=True)
+                        # a. Using next point
+                        self.add_to_segment_list(p, "dn", None, p, next_point, direction, "2a")
+                    else:
+                        # b. Using prev point
+                        self.add_to_segment_list(p, "dn", prev_point, p, None, direction, "2b")
+                    self.add_to_segment_dict(cvt,p,"dn",direction)
+
+                # 3 Three on-curve points in a row
+                elif next_point.on_curve and prev_point.on_curve:
+                    # a. All three line up (this shouldn't happen!)
+                    if self.near_eq(p.font_y, next_point.font_y, tol) and self.near_eq(p.font_y, prev_point.font_y, tol):
+                        direction = self.sf.x_direction(p, prev_point)
+                        self.add_to_segment_list(p, "tr", prev_point, p, next_point, direction, "3a")
+                        self.add_to_segment_dict(cvt,p,"tr",direction)
+                    # b. Target point aligns with next point
+                    elif self.near_eq(p.font_y, next_point.font_y, tol):
+                        direction = self.sf.x_direction(p, next_point, pt2_is_next=True)
+                        if direction != "same":
+                            self.add_to_segment_list(p, "db", None, p, next_point, direction, "3b")
+                            self.add_to_segment_dict(cvt,p,"db",direction)
+                    # c. Target point aligns with previous point
+                    elif self.near_eq(p.font_y, prev_point.font_y, tol):
+                        direction = self.sf.x_direction(p, prev_point)
+                        if direction != "same":
+                            self.add_to_segment_list(p, "db", prev_point, p, None, direction, "3c")
+                            self.add_to_segment_dict(cvt,p,"db",direction)
+
+                # 4. Only one neighboring point is on-curve
+                elif next_point.on_curve != prev_point.on_curve:
+                    # a. Previous point is on-curve
+                    is_next = False
+                    on_curve_neighbor = prev_point
+                    # b. Next point is on-curve
+                    if next_point.on_curve:
+                        is_next = True
+                        on_curve_neighbor = next_point
+                    if self.near_eq(p.font_y, on_curve_neighbor.font_y, tol):
+                        direction = self.sf.x_direction(p, on_curve_neighbor, pt2_is_next = is_next)
+                        if is_next:
+                            self.add_to_segment_list(p, "db", None, p, on_curve_neighbor, direction, "4b")
+                        else:
+                            self.add_to_segment_list(p, "dn", on_curve_neighbor, p, None, direction, "4a")
+                        self.add_to_segment_dict(cvt,p,"db",direction)
+
+                # 5. Both neighboring points are off-curve
+                else:
+                    # a. All three points are aligned (the most common situation)
+                    if self.near_eq(p.font_y, next_point.font_y, tol) and self.near_eq(p.font_y, prev_point.font_y, tol):
+                        direction = self.sf.x_direction(p, prev_point)
+                        self.add_to_segment_list(p, "tr", prev_point, p, next_point, direction, "5a")
+                        self.add_to_segment_dict(cvt,p,"tr",direction)
+                    # b. Target point is aligned with next point
+                    elif self.near_eq(p.font_y, next_point.font_y, tol):
+                        direction = self.sf.x_direction(p, next_point, pt2_is_next=True)
+                        self.add_to_segment_list(p, "db", None, p, next_point, direction, "5b")
+                        self.add_to_segment_dict(cvt,p,"db",direction)
+                    # c. Target point is aligned with previous point
+                    elif self.near_eq(p.font_y, prev_point.font_y, tol):
+                        direction = self.sf.x_direction(p, prev_point)
+                        self.add_to_segment_list(p, "db", prev_point, p, None, direction, "5c")
+                        self.add_to_segment_dict(cvt,p,"db",direction)
+
+            # Last thing for a contour is to record our findings in found_cv_dict.
+            cv_keys = self.segment_dict.keys()
+            for cv in cv_keys:
+                if not cv in self.found_cv_dict:
+                    self.found_cv_dict[cv] = [self.segment_dict[cv]]
+                else:
+                    self.found_cv_dict[cv].append(self.segment_dict[cv])
+
+        
+        
+
+
+        # anchor_CVs is a list of the CVs that control points to have
+        # anchor hints attached. The CVs are also keys into
+        # self.segment.dict.
+        #print("glyph:", self.yg_glyph.gname, len(self.segment_dict))
+        # anchor_CVs = self.segment_dict.keys()
+        # self.max_stem_width = 60
+        # self.min_stem_width = 10
+        # d not optimal for point 5 (bottom of bowl) because there's an eligible
+        # point elsewhere on the contour. Should we prioritize points on different
+        #
+        # for kcv in anchor_CVs:
+            # Step 1. Find a point (a) in the same contour, (b) within
+            # tolerance, (c) with a different direction, and (d) with
+            # a compatible type. This should catch glyphs like "c".
+            # for test_seg in self.segment_list:
+            #     p1 = self.segment_dict[kcv][0]
+            #     p1_y = self.segment_dict[kcv][3]
+            #     p1_dir = self.segment_dict[kcv][4]
+            #     p1_st = self.segment_dict[kcv][1]
+            #     p1_ctr = sf.which_contour_index(p1)
+            #     p2 = test_seg[3]
+            #     p2_y = test_seg[3].font_y
+            #     p2_dir = test_seg[5]
+            #     p2_st = test_seg[1]
+            #     p2_ctr = sf.which_contour_index(p2)
+            #     ydiff = abs(p1_y - p2_y)
+
+            #     # Note that p1_y and p2_y must not be equal. We should have a minimum distance between them.
+            #     if p1_ctr == p2_ctr and self.stem_in_range(ydiff) and p1_dir != p2_dir and self.segtypes_compatible(p1_st, p2_st):
+            #         print(self.yg_glyph.gname, "(", p1.index, p1_y, p1_st, p1_dir, ") (", p2.index, p2_y, p2_st, p2_dir, ")", ydiff)
+
+    def stem_in_range(self, w):
+        return self.min_stem_width <= w <= self.max_stem_width
+
+    def segtypes_compatible(self, t1, t2):
+        if t1 == t2:
+            return t1 == t2
+        return t1 in ["db", "dn", "up"] and t2 in ["db", "dn", "up"]
+
+            # try:
+            #     stem_direction = CV_DIRECTION[kcv]
+            # except KeyError:
+            #     continue
+            # anchor_point = self.segment_dict[kcv][0]
+            # anchor_point_y = anchor_point.font_y
+
+            # candidate_segments = []
+
+            # for seg in self.segment_list:
+            #     seg_y = seg[3].font_y
+            #     if stem_direction == "down":
+            #         if anchor_point_y > seg_y <= anchor_point_y - max_stem_width:
+            #             candidate_segments.append(seg)
+            #     else:
+            #         if anchor_point_y < seg_y >= anchor_point_y + max_stem_width:
+            #             candidate_segments.append(seg)
+
+            # if len(candidate_segments) == 0:
+            #     continue
+
+            # current_stem_width = max_stem_width + 1
+            # current_segment = None
+            # for c in candidate_segments:
+            #     csy = c[3].font_y
+            #     if stem_direction == "down":
+            #         print(anchor_point_y, csy, abs(anchor_point_y - csy), stem_direction, self.yg_glyph.gname)
+            #         csw = abs(anchor_point_y - csy)
+            #     else:
+            #         print(anchor_point_y, csy, abs(csy - anchor_point_y), stem_direction, self.yg_glyph.gname)
+            #         csw = abs(csy - anchor_point_y)
+            #     if csw < current_stem_width:
+            #         current_stem_width = csw
+            #         current_segment = c
+
+                        
+
         # At the end of __init__, we have a dict (by cv name) containing all eligible points
         # that are near a cv: segment_dict
         # and a list containing all eligible points together with any info that might be useful
@@ -265,7 +406,7 @@ class keyPointList:
         if val >= 0:
             self._align_tolerance = val
 
-    def add_to_segment_dict(self, cvt: "ygcvt", p: "ygPoint", segtype: str):
+    def add_to_segment_dict(self, cvt: "ygcvt", p: "ygPoint", segtype: str, direction):
         """Conditionally adds a segment to self.segment_dict. The target point
            must be fairly close (default 5 font units) to a cv. Each cv can
            only be represented once in the dict. If a point is already in the
@@ -277,9 +418,10 @@ class keyPointList:
         # 1 segtype ("triple", "double" "apex", "nadir")
         # 2 cv value (not index!)
         # 3 y position of point
+        # 4 direction (right or left)
         if cvt.cv_near_point(self.yg_glyph, p.font_y, tolerance = self.cv_tolerance):
             cv_and_val = self.nearest_cv(p)
-            seg_to_add = (p, segtype, cv_and_val[1], p.font_y)
+            seg_to_add = (p, segtype, cv_and_val[1], p.font_y, direction)
             if cv_and_val[0] in self.segment_dict:
                 old_segment = self.segment_dict[cv_and_val[0]]
                 old_diff = abs(old_segment[2] - old_segment[3])
@@ -318,6 +460,13 @@ class keyPointList:
     def add_to_segment_list(self, p: "ygPoint", segtype: str, prevpt, thispt, nextpt, direction, rule ):
         """Add a segment record to self.segment_list. This list contains all segments, not just
            those that are close to a cv."""
+        # 0 index of target point
+        # 1 type of segment
+        # 2 previous point (None if none)
+        # 3 the target point
+        # 4 next point (None if none)
+        # 5 direction
+        # 6 rule
         self.segment_list.append([p.index, segtype, prevpt, thispt, nextpt, direction, rule])
 
     def nearest_cv(self, p: "ygPoint"):
@@ -334,3 +483,46 @@ class keyPointList:
     def near_eq(self, a: int, b: int, tol) -> bool:
         """Return true if b is equal to a, or nearly equal (within tolerance tol)"""
         return a-tol <= b <= a+tol
+
+
+    #opposite_point(anchor_point, self.yg_glyph.points, CV_DIRECTION)
+
+    # def opposite_point(anchor: "ygPoint", points, direction, glyph,
+    #                    glyph_set, segments, bounds, upm):
+    #     """
+    #     direction = -1 for downward
+    #     direction = +1 for upward
+    #     """
+    #     tolerance = upm * 0.002
+    #     probe = upm * 0.0002
+
+    #     candidates = [
+    #         p for p in points
+    #         if p.on_curve
+    #         and p.index != anchor.index
+    #         and direction * (p.font_y - anchor.font_y) > tolerance
+    #     ]
+
+    #     candidates.sort(key=lambda p: (
+    #         abs(p.font_x - anchor.font_x),
+    #         abs(p.font_y - anchor.font_y)
+    #     ))
+
+    #     for p in candidates:
+    #         # Probe near the candidate to handle corner points.
+    #         for x in (p.font_x, p.font_x - probe, p.font_x + probe):
+    #             spans = ink_spans(
+    #                 glyph, glyph_set, segments,
+    #                 0, x, bounds[1], bounds[3]
+    #             )
+
+    #             for bottom, top in spans:
+    #                 edge = top if direction > 0 else bottom
+
+    #                 if abs(edge - p.font_y) > tolerance:
+    #                     continue
+
+    #                 if bottom - tolerance <= anchor.font_y <= top + tolerance:
+    #                     return p
+
+    #     return None
